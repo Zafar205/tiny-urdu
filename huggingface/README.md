@@ -46,9 +46,10 @@ Type `aap kaise hain?` and it speaks it in Urdu.
 ## Model details
 
 - **Base model:** [tiny-voca](https://github.com/n4ze3m/tiny-voca) by [@n4ze3m](https://x.com/n4ze3m), an English TTS model
-- **Fine-tuning:** full fine-tune (all 4.5M parameters) on 1,000 clips from [UrduTTS](https://huggingface.co/datasets/kaab4321/UrduTTS), on a free Kaggle T4 GPU
+- **Fine-tuning:** full fine-tune (all 4.5M parameters) on 5,000 clips (about 8 hours) from [UrduTTS](https://huggingface.co/datasets/kaab4321/UrduTTS), for 25,000 steps on a Kaggle GPU
 - **Input:** Roman Urdu text, converted to phonemes by a small rule-based phonemizer
 - **Output:** 24 kHz mono audio
+- **Quality:** word error rate (Whisper large-v3 on unseen sentences) **6.9%**, down from 9.6% with 1,000 clips. Real recordings score 2.2%.
 - **Voice:** one male Urdu voice (`M2`)
 
 ## Files
@@ -71,12 +72,15 @@ ONNX inputs: `tokens`, `stress` (int64 `[1, N]`), `voice` (int64 `[1]`), `speed`
 
 ## Writing tips
 
+- Numbers work: `mere 25 dost hain` is read as Urdu words
+- Common English words are said the Urdu way: `computer`, `mobile`, `doctor`, `hello`, `thanks`
 - Write it the way you'd text: `mujhe chai pasand hai`, `shukriya, bohat shukriya!`
 - A capital **T, D, R** inside a word marks the retroflex sound: `baRa` (big) vs `bura` (bad)
 
 ## Limitations
 
-- Trained on only about 1,000 clips from a single speaker, so expect some mispronunciations and a robotic tone.
+- Trained on about 8 hours from a single speaker, so expect some mispronunciations and a slightly robotic tone.
+- English: only about 100 common loanwords are supported; other English words are read with Urdu spelling rules.
 - Roman Urdu spelling varies, so some words may be read wrong.
 - Urdu script (اردو) input is not supported yet.
 
