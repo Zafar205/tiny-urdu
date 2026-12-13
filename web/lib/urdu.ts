@@ -299,6 +299,27 @@ export class Frontend {
     symbols.push(EOS);
     return { symbols, ids: symbols.map((s) => this.ids.get(s)!), stress: symbols.map(() => 0) };
   }
+
+  // How many spoken words a typed word becomes: "hain?" 1, "125" 3, "—" 0
+  wordCount(text: string): number {
+    return this.pieces(text).reduce((n, [punctuation, value]) => n + (punctuation ? 0 : value.length), 0);
+  }
+}
+
+// [start, end] of each spoken word, from the model's `durations` output (frames per symbol,
+// already scaled by speed). A word is a run of phones; pauses and punctuation are in no word.
+export function wordTimes(symbols: string[], durations: ArrayLike<number | bigint>, frameSeconds: number): [number, number][] {
+  const words: [number, number][] = [];
+  let frames = 0, inWord = false;
+  symbols.forEach((s, i) => {
+    const start = frames;
+    frames += Number(durations[i]);
+    const phone = s === UNK || (!SPECIALS.includes(s) && !PUNCTUATION.includes(s));
+    if (phone && inWord) words[words.length - 1][1] = frames * frameSeconds;
+    else if (phone) words.push([start * frameSeconds, frames * frameSeconds]);
+    inWord = phone;
+  });
+  return words;
 }
 
 const QUOTES: Record<string, string> = { "‘": "'", "’": "'", "‚": "'", "‛": "'", "`": "'", "´": "'",

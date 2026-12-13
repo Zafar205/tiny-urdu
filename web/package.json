@@ -5,7 +5,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "parity": "node --experimental-strip-types scripts/parity.mts"
+    "parity": "node --experimental-strip-types scripts/parity.mts",
+    "timing": "node --experimental-strip-types scripts/timing.mts"
   },
   "dependencies": {
     "next": "^15.5.29",

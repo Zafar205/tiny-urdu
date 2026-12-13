@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Frontend } from "../lib/urdu";
+import { Frontend, wordTimes } from "../lib/urdu";
 
 const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/";
-type Config = { sample_rate: number; voices: string[]; symbols: string[]; max_tokens: number };
+type Config = { sample_rate: number; hop: number; voices: string[]; symbols: string[]; max_tokens: number };
 type Phones = ReturnType<Frontend["phonemize"]>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 declare global { interface Window { ort: any } }
@@ -39,6 +39,9 @@ export default function Home() {
   const [voice, setVoice] = useState(0); // the single Urdu-trained voice (M2)
   const [speed, setSpeed] = useState(1);
   const [url, setUrl] = useState("");
+  const [words, setWords] = useState<{ text: string; start: number; end: number }[]>([]);
+  const [now, setNow] = useState(-1);
+  const audio = useRef<HTMLAudioElement>(null);
   const model = useRef<{ session: any; config: Config; frontend: Frontend } | null>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
 
   useEffect(() => {
@@ -62,6 +65,17 @@ export default function Home() {
     })();
   }, []);
 
+  // Mark the word under the play position. timeupdate fires only about 4 times a second, so poll each frame.
+  useEffect(() => {
+    if (!words.length) return;
+    let frame = requestAnimationFrame(function tick() {
+      const t = audio.current?.currentTime ?? 0;
+      setNow(words.findIndex((w) => t >= w.start && t < w.end));
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [words]);
+
   // One utterance holds at most max_tokens phonemes: cut long sentences at commas, then by words.
   function fit(sentence: string): Phones[] {
     const { frontend, config } = model.current!;
@@ -78,7 +92,7 @@ export default function Home() {
 
   async function speak() {
     if (!model.current || busy) return;
-    const { session, config } = model.current;
+    const { session, config, frontend } = model.current;
     const ort = window.ort;
     setBusy(true);
     setError(false);
@@ -89,6 +103,7 @@ export default function Home() {
       if (!utterances.length) throw new Error("nothing to pronounce: type some Roman Urdu");
       const gap = new Float32Array(Math.round(config.sample_rate * 0.15));
       const chunks: Float32Array[] = [];
+      const times: [number, number][] = [];
       for (const u of utterances) {
         const n = u.ids.length;
         const ints = (v: number[]) => new ort.Tensor("int64", BigInt64Array.from(v.map(BigInt)), [1, n]);
@@ -99,6 +114,8 @@ export default function Home() {
           speed: f(speed), pitch_shift: f(0), pitch_range: f(1),
         });
         if (chunks.length) chunks.push(gap);
+        const offset = chunks.reduce((a, c) => a + c.length, 0) / config.sample_rate;
+        for (const [a, b] of wordTimes(u.symbols, out.durations.data, config.hop / config.sample_rate)) times.push([offset + a, offset + b]);
         chunks.push(out.audio.data as Float32Array);
       }
       const all = new Float32Array(chunks.reduce((a, c) => a + c.length, 0));
@@ -107,6 +124,13 @@ export default function Home() {
       if (peak > 0.99) all.forEach((v, i) => (all[i] = (v * 0.99) / peak));
       if (url) URL.revokeObjectURL(url);
       setUrl(URL.createObjectURL(wav(all, config.sample_rate)));
+      // Give the spoken words back to the typed words: "125" is three spoken words, "—" is none.
+      let k = 0;
+      const typed = text.trim().split(/\s+/).map((word) => {
+        const spoken = times.slice(k, (k += frontend.wordCount(word)));
+        return { text: word, start: spoken[0]?.[0] ?? 0, end: spoken[spoken.length - 1]?.[1] ?? 0 };
+      });
+      setWords(k === times.length && !/(^|\s)ipa:/.test(text) ? typed : []);
       setStatus(`${(all.length / config.sample_rate).toFixed(1)}s of speech in ${((performance.now() - started) / 1000).toFixed(2)}s`);
     } catch (e) {
       setError(true);
@@ -144,7 +168,8 @@ export default function Home() {
           </button>
         </div>
 
-        {url && <audio src={url} controls autoPlay />}
+        {url && <audio ref={audio} src={url} controls autoPlay />}
+        {words.length > 0 && <p className="words">{words.map((w, i) => <span key={i} className={i === now ? "now" : undefined}>{w.text}</span>)}</p>}
         {status && <p className={error ? "status error" : "status"}>{status}</p>}
       </section>
 
