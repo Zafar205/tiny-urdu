@@ -59,6 +59,9 @@ input[type="range"] { width: 100%; height: 38px; accent-color: var(--accent); cu
 @keyframes spin { to { transform: rotate(360deg); } }
 
 audio { display: block; width: 100%; margin-top: 20px; border-radius: 999px; }
+.words { display: flex; flex-wrap: wrap; gap: 4px 2px; margin: 16px 0 0; font-size: 19px; font-weight: 500; }
+.words span { padding: 0 5px; border-radius: 7px; }
+.words .now { color: #fff; background: var(--accent); }
 .status { margin: 12px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
 .status.error { color: var(--error); }
 
