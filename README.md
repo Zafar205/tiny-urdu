@@ -2,7 +2,7 @@
 
 A tiny text-to-speech model that speaks **Roman Urdu**. You type `aap kaise hain?` and it speaks in Urdu. It runs entirely in the browser.
 
-It is [tiny-voca](https://github.com/n4ze3m/tiny-voca) (4.5M parameters, English only), fine-tuned on **1,000 clips** of the [UrduTTS](https://huggingface.co/datasets/kaab4321/UrduTTS) dataset with free Kaggle GPU time.
+It is [tiny-voca](https://github.com/n4ze3m/tiny-voca) (4.5M parameters, English only), fine-tuned on **5,000 clips** of the [UrduTTS](https://huggingface.co/datasets/kaab4321/UrduTTS) dataset with free Kaggle GPU time.
 
 ```
 "mujhe chai pasand hai."
@@ -15,7 +15,7 @@ It is [tiny-voca](https://github.com/n4ze3m/tiny-voca) (4.5M parameters, English
 1. **Phonemes, not letters.** Roman Urdu has no standard spelling (`hai`, `hay`, `he`), so the model never sees letters. It is trained on the dataset's IPA phonemes. At inference, a rule-based phonemizer turns Roman Urdu into those same phonemes.
 2. **Native Urdu phones.** tiny-voca's 76 English symbols are kept, and 44 Urdu phones are appended: retroflex `ʈ ɖ ɽ`, aspirated `kʰ tʰ bʰ …`, `q x ɣ ʋ`, and long and nasal vowels `aː eː ẽ ã …`. The English IDs don't change, so the English checkpoint is a good starting point. The embedding grows from 76 to 120.
    - The first attempt mapped Urdu sounds onto English ones (`kʰ → k h`, `ʈ → t`). The forced aligner rejected **998 of 1,000 clips**. Using the aligner's own Urdu labels fixed it.
-3. **Fine-tune.** The pipeline is tiny-voca's own: prepare → annotate (wav2vec2 forced alignment) → train. It ran for 6,000 steps on a Kaggle T4. Training uses the single speaker's voice in the `M2` slot.
+3. **Fine-tune.** The pipeline is tiny-voca's own: prepare → annotate (wav2vec2 forced alignment) → train. It ran for 25,000 steps on a Kaggle T4. Training uses the single speaker's voice in the `M2` slot.
 4. **Browser.** The model is exported to ONNX. The phonemizer is ported to TypeScript, and its output matches the Python version on every test sentence. Inference runs on the visitor's device with onnxruntime-web.
 
 ## Writing Roman Urdu
@@ -65,7 +65,7 @@ To deploy on Vercel, import the repo with **Root Directory = `web`**. The site i
 
 ## Limits
 
-- 1,000 clips from one speaker is a small amount of data. Expect some mispronunciations and a robotic tone.
+- 5,000 clips from one speaker is a small amount of data. Expect some mispronunciations and a robotic tone.
 - The phonemizer is rules plus a small lexicon. Roman Urdu spelling varies a lot, so some words will be read wrong.
 - Roman Urdu input only. Urdu script (اردو) is not supported yet.
 
